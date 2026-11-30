@@ -10,8 +10,10 @@
 <meta property="og:description" content="{{ self.description() }}">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/static/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/static/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+{# Every page preloads all four faces: the start screen switches to the list's fonts without a reload. #}
+{% for font in ("newsreader", "geist-mono", "hanken-grotesk", "instrument-sans") %}
+<link rel="preload" href="/static/fonts/{{ font }}.woff2" as="font" type="font/woff2" crossorigin>
+{% endfor %}
 <link rel="stylesheet" href="/static/site.css?v={{ asset_v }}">
 </head>
 <body data-view="{% block view %}start{% endblock %}" data-font="{% block font %}serif{% endblock %}">

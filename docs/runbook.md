@@ -105,6 +105,10 @@ Run by Manav on Databricks Free Edition, 2026-10-01/02. Spike notebook export pe
   edge answered and Python never ran. Error pages are `no-store`.
 - **Changing CSS or JS** changes the hash in their URLs (`?v=`), so browsers fetch the new
   files at once even though pages are cached.
+- **Everything under `/static/` is cached for a year** (`vercel.json`, immutable). CSS and JS
+  carry the `?v=` hash; fonts and the favicon don't, so replace one under a new file name.
+  Fonts use `font-display: block` and are preloaded on every page: text waits up to ~3 s for
+  its face instead of flashing a fallback (fixed 2026-12-01 after a visible swap).
 
 ## Drills
 

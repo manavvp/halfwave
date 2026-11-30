@@ -3,13 +3,13 @@
    Light theme only, by choice (D031). */
 
 @font-face { font-family: "Newsreader"; src: url("/static/fonts/newsreader.woff2") format("woff2");
-  font-weight: 400 600; font-style: normal; font-display: swap; }
+  font-weight: 400 600; font-style: normal; font-display: block; }
 @font-face { font-family: "Instrument Sans"; src: url("/static/fonts/instrument-sans.woff2") format("woff2");
-  font-weight: 400 600; font-style: normal; font-display: swap; }
+  font-weight: 400 600; font-style: normal; font-display: block; }
 @font-face { font-family: "Hanken Grotesk"; src: url("/static/fonts/hanken-grotesk.woff2") format("woff2");
-  font-weight: 400 600; font-style: normal; font-display: swap; }
+  font-weight: 400 600; font-style: normal; font-display: block; }
 @font-face { font-family: "Geist Mono"; src: url("/static/fonts/geist-mono.woff2") format("woff2");
-  font-weight: 400 500; font-style: normal; font-display: swap; }
+  font-weight: 400 500; font-style: normal; font-display: block; }
 
 :root {
   --bg: #ffffff;
