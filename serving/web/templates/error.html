@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Halfwave{% endblock %}
+{% block view %}error{% endblock %}
+{% block font %}serif{% endblock %}
+{% block headclass %} solid{% endblock %}
+{% block main %}
+<main class="wrap err">
+  <div class="mono">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  <p><a href="/">Back to the start page</a></p>
+</main>
+{% endblock %}

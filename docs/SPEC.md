@@ -108,7 +108,10 @@ dbt Core v1 with `dbt-databricks`; staging views, marts rebuilt as tables (D025)
 
 - `serving/sync_mongo.py` builds one denormalized document per entity from gold and upserts it
   into MongoDB Atlas.
-- FastAPI endpoints: `GET /entity/{id}`, `GET /entities?sort=`.
+- FastAPI endpoints: `GET /entity/{id}`, `GET /entities?sort=` (a summary row per project),
+  plus `GET /health`. Read-only credentials (D030).
+- A website served by the same app (`serving/web/`): a start screen, a list per type and a page
+  per project, cached at Vercel's edge (D031).
 
 ## Orchestration
 
@@ -116,8 +119,8 @@ One Databricks job: bronze stream → SDP pipeline → dbt → Mongo sync.
 
 ## Out of scope
 
-Widening beyond AI-infra, RAG/vector/LLM, composite scores, frontend, CDC, Kubernetes, Flink,
-Iceberg, Snowflake, text entity resolution over the full firehose.
+Widening beyond AI-infra, RAG/vector/LLM, composite scores, any frontend beyond the website
+(D031), CDC, Kubernetes, Flink, Iceberg, Snowflake, text entity resolution over the full firehose.
 
 ## Done when
 

@@ -31,3 +31,6 @@ docs/revision-log.md
 
 # dbt anonymous usage id
 dbt/.user.yml
+
+# Vercel CLI project link (local only)
+.vercel/

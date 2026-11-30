@@ -94,6 +94,17 @@ Run by Manav on Databricks Free Edition, 2026-10-01/02. Spike notebook export pe
   their collection instead.
 - **`sync_mongo` runs in `radar-daily`** (added 2026-11-28) after `gold`, only if it succeeded.
   First run: 25 upserted, 0 deleted; documents 24–36 KB (785 KB total).
+- **The website is the API's app plus pages** (D031). Locally:
+  `uvicorn serving.web.app:app --reload` with `MONGODB_READ_URI` set, then open
+  http://127.0.0.1:8000. Vercel deploys the same entrypoint (`[tool.vercel]` in
+  `pyproject.toml`) on every push to `main`; branches get preview URLs.
+- **Pages are cached at Vercel's edge for an hour** (`s-maxage=3600`), refreshed in the
+  background for a day, and served stale for a week if Atlas fails (`stale-if-error`). A
+  daily sync therefore shows up within about an hour. To publish sooner, redeploy, or purge
+  the CDN cache from the project's settings. A response header `x-vercel-cache: HIT` means the
+  edge answered and Python never ran. Error pages are `no-store`.
+- **Changing CSS or JS** changes the hash in their URLs (`?v=`), so browsers fetch the new
+  files at once even though pages are cached.
 
 ## Drills
 
@@ -156,3 +167,38 @@ end. About 2 minutes. Result on 2026-11-28: **9/9 checks passed.**
 | 1 | Sync twice | First sync inserts 25; second matches 25 and inserts 0; documents identical apart from `synced_at`; stored = built | ✅ exactly that |
 | 2 | Plant `stale_field` on vllm and a `ray-serve` document, then sync | `ray-serve` deleted (1); only the 25 registry ids remain; `stale_field` gone (D029) | ✅ exactly that |
 | 3 | Sync with empty gold, then with 24 of 25 documents | Both refused by the guard; collection unchanged | ✅ both refused, unchanged |
+
+### API: `drills/api_drills.py` (read-only, real Atlas)
+
+Run locally: `MONGODB_READ_URI="$(sed -n "s/^MONGODB_READ_URI='\(.*\)'$/\1/p" .env)" python
+drills/api_drills.py`. It runs the app in-process with its real startup, so it opens a real Atlas
+client. Nothing is written. Result on 2026-11-28: **8/8 checks passed.**
+
+| # | Drill | Expected | Observed |
+|---|---|---|---|
+| 0 | Baseline on real data | `/health` 200 with 25 documents; `/entities` 25 rows; `/entity/vllm` has every top-level field | ✅ |
+| 1 | Atlas unreachable (URI pointed at a closed port) | `/health`, `/entities`, `/entity/vllm` all 503 with the fixed message, no stack trace | ✅ after the 5 s server-selection timeout |
+| 2 | The API's credentials try to write | MongoDB refuses (`AtlasError`, not allowed to `update`) | ✅ |
+| 3 | Bad input | Unknown id 404; `sort=hype` and `type=vector_db` 422 | ✅ |
+
+Smoke test with a real server (`uvicorn`, laptop → Atlas, 2026-11-28): `/entities` 10.6 KB in
+0.3–0.5 s, `/entity/vllm` 24 KB in 0.36 s, `Cache-Control: public, max-age=300`, `/docs` 200.
+
+### Website: `drills/web_drills.py` (read-only, real Atlas)
+
+Run locally: `MONGODB_READ_URI="$(sed -n "s/^MONGODB_READ_URI='\(.*\)'$/\1/p" .env)" python
+drills/web_drills.py`. It runs the site in-process with its real startup. Nothing is written.
+Result on 2026-11-30: **10/10 checks passed.**
+
+| # | Drill | Expected | Observed |
+|---|---|---|---|
+| 0 | Baseline on real data | Start page 200 with the edge-cache header and 25 rows; all 25 project pages 200 | ✅ |
+| 1 | Atlas unreachable | Start and project pages 503, `no-store`, an error page with no stack trace | ✅ after the 5 s timeout |
+| 2 | Unknown project, unknown `type`/`sort` | 404 page, `no-store`; odd parameters fall back to the start screen | ✅ |
+| 3 | Page weight | Start page under 250 KB, project pages under 60 KB, uncompressed | ✅ start 145,724 B; heaviest (litellm) 19,122 B |
+
+**After the first deploy (pending):** drill 1 on the real CDN. Load a page twice and check
+`x-vercel-cache: HIT` on the second. Then break the store for the site only (in Vercel, set
+`MONGODB_READ_URI` to `mongodb://127.0.0.1:1/` and redeploy) and expect cached pages to keep
+loading while uncached ones show the 503 page. Restore the real URI and redeploy.
+

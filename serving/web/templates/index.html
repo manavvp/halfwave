@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block view %}{{ view }}{% endblock %}
+{% block font %}{{ 'serif' if view == 'start' else 'mixed' }}{% endblock %}
+{% block headclass %}{{ ' solid' if view != 'start' }}{% endblock %}
+{% block main %}
+<section class="hero" id="hero"{% if view != 'start' %} hidden{% endif %}>
+  <div class="glow"></div>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="wrap hero-inner">
+    <h1 id="h1">Attention vs adoption in open-source AI inference</h1>
+    <p class="sub" id="sub">Stars, forks, downloads and pulls, updated daily.</p>
+    <nav class="tiles" aria-label="Project types">
+      {% for t in tiles %}
+      <a class="tile" href="/?type={{ t.key }}" data-pick="{{ t.key }}">
+        <span class="mono">{{ t.label }}</span>
+        <span class="row"><span class="count">{{ t.count }}</span><span class="arrow" aria-hidden="true">↗</span></span>
+        <span class="names">{{ t.names }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    <p class="tally"><a href="/?type=all" data-pick="all">{{ tracked }} tracked so far</a><span aria-hidden="true">·</span><a href="{{ suggest_url }}" target="_blank" rel="noopener">Suggest a project ↗</a></p>
+  </div>
+</section>
+
+<main class="wrap" id="list"{% if view == 'start' %} hidden{% endif %}>
+  <div class="list-head">
+    <div class="mono" id="count">{{ shown }} {{ 'project' if shown == 1 else 'projects' }}</div>
+    <h2 id="title">{{ title }}</h2>
+    {% for key, lines in held.items() %}
+    <div class="held" data-for="{{ key }}"{% if q or key != (type_key or 'all') %} hidden{% endif %}>
+      {% for line in lines %}<div>{{ line }}</div>{% else %}<div>No divergence here has held for 3 days or more.</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="controls">
+    <div class="ctl"><span class="mono">Type</span><div class="opts">
+      {% for key, label in types %}<a href="/?type={{ key }}{{ '&sort=' ~ sort if sort != 'stars' }}" data-pick="{{ key }}" aria-current="{{ 'true' if type_key == key else 'false' }}">{{ label }}</a>{% endfor %}<a href="/?type=all{{ '&sort=' ~ sort if sort != 'stars' }}" data-pick="all" aria-current="{{ 'true' if not type_key else 'false' }}">All types</a>
+    </div></div>
+    <div class="ctl"><span class="mono">Sort</span><div class="opts">
+      {% for key, label in sorts.items() %}<a href="/?type={{ type_key or 'all' }}&sort={{ key }}" data-sort="{{ key }}" aria-current="{{ 'true' if sort == key else 'false' }}">{{ label }}</a>{% endfor %}
+    </div></div>
+  </div>
+  <div class="rows" id="rows">
+    <div class="grid-row colhead" aria-hidden="true">
+      <span class="mono">Project</span><span class="mono">Stars / day</span>
+      <span class="mono c-att">Forks · attention</span><span class="mono c-ad">Adoption</span>
+      <span class="mono c-read">Reading</span>
+    </div>
+    {% for r in rows %}
+    <a class="prow grid-row" href="/projects/{{ r.id }}" data-type="{{ r.type }}" data-name="{{ r.name|lower }}" data-hay="{{ (r.name ~ ' ' ~ r.id ~ ' ' ~ (r.repo or ''))|lower }}" data-stars="{{ r.sort_stars }}" data-forks="{{ r.sort_forks }}"{% if r.hidden %} hidden{% endif %}>
+      <div class="c-name">
+        <div class="pname">{{ r.name }}</div>
+        <div class="handle">{{ r.repo }}</div>
+        {{ m.badges(r.badges) }}
+      </div>
+      <div class="c-stars"><div class="big">{{ r.stars }}</div><div class="unit">14-day avg</div></div>
+      <div class="c-att">
+        <div class="metric">{{ r.spark_fork }}<div class="mval"><div>{{ r.fork_avg }}<span class="muted">/day</span></div>{{ m.delta(r.att, 'att', r.att_weak) }}</div></div>
+      </div>
+      <div class="c-ad">
+        {% for a in r.adoption %}
+        <div class="metric">{{ a.spark }}<div class="mval"><div><span class="lbl">{{ a.name }}</span>{{ a.avg }}<span class="muted">/day</span></div>{{ m.delta(a.growth, 'ad', a.weak) }}</div></div>
+        {% else %}<div class="none">No public install count</div>{% endfor %}
+      </div>
+      <div class="c-read chips">{% for c in r.chips %}{{ m.chip(c) }}{% else %}<span class="none">No adoption data</span>{% endfor %}</div>
+    </a>
+    {% endfor %}
+    <div class="empty" id="empty"{% if shown %} hidden{% endif %}>No project matches. Try a repo name such as vllm or ollama.</div>
+  </div>
+</main>
+{% endblock %}

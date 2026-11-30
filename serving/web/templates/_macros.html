@@ -1,0 +1,13 @@
+{% macro delta(g, cls, weak=false) -%}
+{%- if g is none -%}<span class="delta weak">–</span>
+{%- else -%}<span class="delta {{ cls }}{{ ' weak' if weak }}">{% if g.dir %}<span class="tri" aria-hidden="true">{{ '▲' if g.dir > 0 else '▼' }}</span>{% endif %}{{ g.text }}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro chip(c) -%}
+<span class="chip {{ c.code }}"{% if c.reason %} title="{{ c.reason }}"{% endif %}><span class="dots" aria-hidden="true"><i class="d a"></i><i class="d b"></i></span>{% if c.prefix %}<span class="px">{{ c.prefix }}</span>{% endif %}{{ c.text }}</span>
+{%- endmacro %}
+
+{% macro badges(items) -%}
+{% if items %}<div class="badges">{% for text, control in items %}<span class="badge{{ ' ctrl' if control }}">{{ text }}</span>{% endfor %}</div>{% endif %}
+{%- endmacro %}

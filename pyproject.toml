@@ -6,20 +6,32 @@ build-backend = "setuptools.build_meta"
 name = "halfwave"
 version = "0.1.0"
 description = "AI-Infra Adoption Radar: does rising attention translate into observable adoption?"
-requires-python = ">=3.11,<3.12"
+# Local tooling is 3.11; the deployed site runs on Vercel's Python 3.12 (D031).
+requires-python = ">=3.11"
 dependencies = [
     "confluent-kafka[avro,schemaregistry]>=2.5",
     "requests>=2.32",
     "pymongo>=4.8",
     "pyyaml>=6.0",
+    # The website's runtime: Vercel installs [project] dependencies, not extras (D031).
+    "fastapi>=0.115",
+    "jinja2>=3.1",
 ]
 
 [project.optional-dependencies]
-dev = ["ruff>=0.6", "pytest>=8", "pyspark~=4.0"]
+dev = ["ruff>=0.6", "pytest>=8", "pyspark~=4.0", "httpx>=0.27"]  # httpx: FastAPI's TestClient
 dbt = ["dbt-databricks~=1.13"]
+api = ["uvicorn>=0.30"]  # local server only; Vercel runs the app itself
 
 [tool.setuptools.packages.find]
 include = ["producers*", "transforms*", "serving*"]
+
+[tool.setuptools.package-data]
+"serving.web" = ["templates/*.html", "static/*.*", "static/fonts/*"]
+
+# Vercel: the deployed app is the API plus the website (D031).
+[tool.vercel]
+entrypoint = "serving.web.app:app"
 
 [tool.ruff]
 line-length = 100

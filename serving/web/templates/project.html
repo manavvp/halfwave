@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ doc.name }}: attention vs adoption · Halfwave{% endblock %}
+{% block description %}{{ doc.name }} ({{ doc.github_repo }}): stars, forks{{ ', PyPI downloads' if doc.pypi_package }}{{ ', Docker pulls' if doc.docker_image }}, updated daily.{% endblock %}
+{% block view %}project{% endblock %}
+{% block font %}grotesk{% endblock %}
+{% block headclass %} solid{% endblock %}
+{% block main %}
+<main class="wrap proj">
+  <a class="back" href="/?type={{ doc.entity_type }}">← {{ plural }}</a>
+  <div class="mono eyebrow">{{ singular }} · {{ doc.github_repo }}</div>
+  <h1>{{ doc.name }}</h1>
+  <div class="links">{% for name, url in links %}<a href="{{ url }}" target="_blank" rel="noopener">{{ name }} ↗</a>{% endfor %}</div>
+  {{ m.badges(badges) }}
+  {% if chips %}<div class="chiprow">{% for c in chips %}{{ m.chip(c) }}{% endfor %}</div>{% endif %}
+
+  <div class="stats">
+    {% for s in stats %}
+    <div class="stat">
+      <div class="key"><i class="key-line {{ s.cls }}"></i><span class="mono">{{ s.label }}</span></div>
+      {% if s.has %}
+      <div class="v">{{ s.number }}{% if s.unit %}<sup>{{ s.unit }}</sup>{% endif %}</div>
+      <div class="sd">{{ m.delta(s.growth, s.cls, s.weak) }} vs prior 14 days</div>
+      {% else %}
+      <div class="v weak">–</div>
+      <div class="sd">{{ s.missing }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if has_adoption %}
+  <section class="sec">
+    <div class="mono">Last 14 days vs the 14 before</div>
+    <h3>Attention vs adoption</h3>
+    <div class="chart-ctl" id="chart-ctl"></div>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"></div>
+    <p class="note" id="chart-note"></p>
+    <script type="application/json" id="chart-data">{{ chart|tojson }}</script>
+  </section>
+
+  <section class="sec">
+    <div class="mono">One square per day</div>
+    <h3>Reading, last 30 days</h3>
+    <div class="hist">
+      {% for name, ticks in hist_rows %}
+      <div class="hist-row"><span class="mono">{{ name }}</span><div class="ticks">{% for t in ticks %}<i class="{{ t.code }}" title="{{ t.title }}"></i>{% endfor %}</div></div>
+      {% endfor %}
+    </div>
+    <div class="hist-legend">
+      <span><i class="aw"></i>Attention without adoption</span><span><i class="dw"></i>Adoption without attention</span>
+      <span><i class="br"></i>Both rising</span><span><i class="bf"></i>Both falling</span>
+      <span><i class="nd"></i>No divergence</span><span><i class="id"></i>Too little data</span>
+    </div>
+  </section>
+  {% else %}
+  <section class="sec">
+    <h3>Attention</h3>
+    <p class="note">This project publishes no install counts, so only attention is tracked.</p>
+  </section>
+  {% endif %}
+
+  {% if acts %}
+  <section class="sec">
+    <div class="mono">Weekly totals, last 13 weeks</div>
+    <h3>Activity</h3>
+    <div class="acts">
+      {% for a in acts %}
+      <div class="act"><div class="mono">{{ a.name }}</div><div class="big">{{ a.last }}</div><div class="unit">last 7 days</div>{{ a.svg }}</div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="sec notes">
+    <div><div class="mono">What the numbers measure</div><p>{{ doc.adoption_proxy_notes }}</p></div>
+    <div><div class="mono">Data quality</div>
+      <ul>{% for line in quality %}<li>{{ line }}</li>{% else %}<li>No gaps in this project's data.</li>{% endfor %}</ul>
+    </div>
+  </section>
+</main>
+{% endblock %}

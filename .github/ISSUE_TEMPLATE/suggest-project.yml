@@ -1,0 +1,40 @@
+name: Suggest a project
+description: Propose an open-source AI inference project for Halfwave to track.
+title: "Track: "
+labels: ["suggestion"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: GitHub repo
+      description: owner/name
+      placeholder: vllm-project/vllm
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options:
+        - Inference engine
+        - Local runtime
+        - Serving framework
+        - LLM gateway
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: pypi
+    attributes:
+      label: PyPI package
+      description: Leave empty if there isn't one.
+  - type: input
+    id: docker
+    attributes:
+      label: Docker Hub image
+      description: namespace/name. Leave empty if images ship elsewhere (GHCR, NGC).
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs
+      description: Who uses it, and what the PyPI or Docker numbers would measure.

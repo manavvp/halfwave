@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Halfwave: attention vs adoption in open-source AI inference{% endblock %}</title>
+<meta name="description" content="{% block description %}Attention vs adoption in open-source AI inference. Stars, forks, downloads and pulls for {{ tracked|default(25) }} projects, updated daily.{% endblock %}">
+<meta property="og:site_name" content="Halfwave">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css?v={{ asset_v }}">
+</head>
+<body data-view="{% block view %}start{% endblock %}" data-font="{% block font %}serif{% endblock %}">
+<header class="head{% block headclass %}{% endblock %}" id="head">
+  <div class="wrap">
+    <a class="brand" href="/" id="home" aria-label="Halfwave, start page">
+      <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+        <defs><linearGradient id="hw" x1="0" x2="1"><stop offset="0" stop-color="#d9622b"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs>
+        <path d="M2 12 C 6 -2, 20 -2, 24 12" fill="none" stroke="url(#hw)" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span>Halfwave</span>
+    </a>
+    <div class="spacer"></div>
+    {% if stamp %}<span class="mono stamp">Data through {{ stamp|day(true) }}</span>{% endif %}
+    <form class="search" action="/" method="get" role="search" id="search">
+      <label for="q" class="vh">Search projects</label>
+      <input id="q" name="q" type="search" placeholder="Search" autocomplete="off" value="{{ q|default('') }}"><kbd>/</kbd>
+    </form>
+    <nav class="nav" aria-label="Site"><a href="/#questions">Questions</a><a href="/docs">API</a></nav>
+  </div>
+</header>
+
+{% block main %}{% endblock %}
+
+<div class="wrap">
+  <section class="faq" id="questions">
+    <div><div class="mono">Method</div><h2>Questions</h2></div>
+    <div>
+      {% for question, answer in faq %}
+      <details{% if loop.first %} open{% endif %}><summary>{{ question }}</summary><p>{{ answer }}</p></details>
+      {% endfor %}
+    </div>
+  </section>
+  <footer class="foot">
+    <span class="mono">{% if stamp %}Data through {{ stamp|day(true) }} · updated daily{% endif %}</span>
+    <span class="mono"><a href="{{ repo_url }}" target="_blank" rel="noopener">Source on GitHub ↗</a></span>
+  </footer>
+</div>
+<script src="/static/site.js?v={{ asset_v }}" defer></script>
+</body>
+</html>

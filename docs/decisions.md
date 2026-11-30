@@ -773,3 +773,88 @@ invariant "resolve entities against `dim_entity`".*
   with the pipeline. Gold is pushed once a day to a document store shaped like the API response,
   replaced whole and only after the tests pass. At 25 entities a JSON file would do; the pattern
   is what scales."
+
+## D030: The API is read-only FastAPI over MongoDB: a summary list, the full document, and health
+*2026-11-28. Plan approved by Manav, including `httpx` as a test-only dependency.*
+
+- **Context:** The website needs a leaderboard and a project page, read from the documents the
+  daily sync writes (D029). A full document is 24–36 KB, so all 25 come to 785 KB.
+- **Decision:**
+  - `GET /entities` returns one **summary row** per project (about 10 KB for all 25): the latest
+    labels and growth per adoption proxy, fork growth, and 14-day fork and star averages. It
+    uses a MongoDB projection, so only those fields cross the network. `sort` and `type` accept
+    only listed values (`type` comes from the registry's types); anything else is a 422.
+    Sorting happens in Python, and rows without a value for the sort key always come last.
+  - `GET /entity/{id}` returns the document as stored, without Mongo's `_id`; 404 if unknown.
+  - `GET /health` returns 200 with the newest `as_of` and `synced_at`, or 503 when the store is
+    empty or down. Any MongoDB error becomes a clean 503 with a fixed message.
+  - **Credentials:** a separate Atlas user with `read@radar` only, in `MONGODB_READ_URI`. The
+    read-write URI lives only in the Databricks secret scope; nothing local can write.
+  - **One client per server**, opened at startup (FastAPI's lifespan) and pooled. Endpoints are
+    plain `def`, so FastAPI runs the blocking PyMongo calls in its thread pool.
+  - `Cache-Control: public, max-age=300` on data endpoints (the data changes daily), `no-store`
+    on health. CORS allows only origins listed in `API_CORS_ORIGINS`, GET only.
+  - Hosting is decided with the website. The code reads only env vars.
+- **Alternatives:**
+  - **Full documents from `/entities`.** Less code, but every visitor downloads ~800 KB to draw
+    one table.
+  - **Sorting in a MongoDB aggregation pipeline.** It's the right tool at 25,000 documents; at
+    25 it's more code for no gain.
+  - **`async def` with PyMongo's async client.** It handles more concurrent requests per process,
+    which this traffic doesn't need.
+- **Trade-off:** The summary's fields are a second shape to keep in step with the document.
+  There's no rate limiting in the app; that belongs to the host or a CDN in front of it.
+- **Interview angle:** "The public API holds credentials that can only read, returns a small
+  projection for list views, and turns a store outage into a clean 503 rather than a stack trace."
+
+## D031: The website is rendered by the API's own FastAPI app and hosted on Vercel's free plan
+*2026-11-30. Look and copy decided by Manav (2026-11-29 to 30); stack and hosting approved by him.
+Amends SPEC's "no frontend beyond the API".*
+
+- **Context:** The project needs a public URL for the resume. SPEC ruled out any frontend
+  beyond the API. Manav decides the look and the words; the engineering choices are recorded
+  here. Traffic will be small (links from a resume), but a cold or slow first visit would be
+  the first impression.
+- **Decision:**
+  - **Pages:** a start screen (headline, four type tiles), one list per type, one page per
+    project, and a questions section. The headline is "Attention vs adoption in open-source AI
+    inference": the scope words match the coverage (every project is open source, and every
+    one runs or routes models).
+  - **Same app as the API.** `serving/web/` adds the pages to the D030 FastAPI app;
+    `serving/web/app.py` is the deployed entrypoint and `serving/api/main.py` still runs alone.
+    Jinja2 templates put every number in the HTML. Sparklines and activity bars are SVG drawn
+    in Python and unit-tested. `static/site.js` adds the wave, the start-to-list transition,
+    live filtering and sorting, and the project chart. With JavaScript off, every link and
+    number still works.
+  - **Hosting: Vercel's Hobby plan, $0.** Pages send `public, max-age=300, s-maxage=3600,
+    stale-while-revalidate=86400, stale-if-error=604800`: the edge serves a page for an hour,
+    refreshes it in the background, and keeps the last good copy for a week if Atlas is down.
+    Error pages are `no-store`, so a 503 never replaces a good page. The domain is bought at a
+    separate registrar, so it isn't tied to the host.
+  - **Python and dependencies:** Vercel runs Python 3.12 or newer, so `requires-python` goes
+    from `>=3.11,<3.12` to `>=3.11` (the cap had no recorded reason; local tooling stays on
+    3.11). FastAPI and Jinja2 move into `[project] dependencies`, because Vercel installs those
+    and not extras. `[tool.vercel] entrypoint = "serving.web.app:app"`.
+  - **Look:** white only. Orange is attention and indigo is adoption on every page (checked
+    for colour-blind separation). A serif start screen, a mixed list (grotesk text, serif
+    numbers), a grotesk project page. Four OFL fonts, self-hosted. A half-wave of dashes on
+    the start screen speeds up near the cursor and gives a few pixels only while it moves.
+  - **Copy rules** are a test (`tests/test_web.py`): banned words, no em dashes.
+  - **Badges** show coverage (PyPI only, Docker only, attention only) until registry tags land
+    (D032).
+- **Alternatives:**
+  - **A separate frontend (Next.js or Astro) calling the API.** Two deployments, a Node
+    toolchain in a Python repo, and the API's cold start in front of every first visit.
+  - **A separate repo for the site.** It splits the end-to-end story and puts the API's
+    response shape in two places.
+  - **Other hosts:** Cloud Run (needs a card, slow first request after idle, no cache in front
+    unless added), Fly.io (about $2.19 a month, always on), Render's free tier (sleeps after
+    15 minutes, so a 30–50 s first visit), Railway ($5 a month).
+- **Trade-off:** The Hobby plan is for non-commercial use and can't buy extra usage: a limit
+  that's hit pauses the feature. If the VC idea becomes a product, move to Vercel Pro ($20 a
+  month) or Fly; the code doesn't change. The start page is about 146 KB of HTML, mostly
+  sparklines, compressed in transit. The project chart needs JavaScript. Tests run on 3.11
+  while the site runs on 3.12.
+- **Interview angle:** "The site is the API's own app rendering HTML, cached at the edge for an
+  hour and served stale for a week if the database is down. One deployment, $0, and a traffic
+  spike never reaches the database."
