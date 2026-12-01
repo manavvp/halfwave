@@ -228,6 +228,7 @@ def test_type_link_opens_the_list_filtered_to_that_type(client):
     assert " hidden" not in row_html(html, "kserve")
     assert " hidden" in row_html(html, "vllm")
     assert "Serving frameworks</h2>" in html
+    assert '<a class="back" href="/" data-home>' in html
     assert "Attention without adoption, held 3+ days: KServe (PyPI)" in html
 
 
@@ -250,7 +251,8 @@ def test_project_page(client):
     assert r.status_code == 200 and r.headers["cache-control"] == PAGE_CACHE
     html = r.text
     assert 'data-font="grotesk"' in html and "<h1>vLLM</h1>" in html
-    assert 'id="chart-data"' in html and '"docker"' in html
+    assert 'id="chart-data"' in html and '"docker"' in html and '"stars"' in html
+    assert "One bar per week" in html and "in the week to " in html
     assert "345 forks counted in the 7 days to 27 Nov" in html
     assert "Docker Hub pulls: no data for 18–19 Nov" in html
     assert "https://hub.docker.com/r/org/vllm" in html

@@ -31,7 +31,7 @@
 
   {% if has_adoption %}
   <section class="sec">
-    <div class="mono">Last 14 days vs the 14 before</div>
+    <div class="mono">Per day, 7-day averages</div>
     <h3>Attention vs adoption</h3>
     <div class="chart-ctl" id="chart-ctl"></div>
     <div class="legend" id="legend"></div>
@@ -63,11 +63,15 @@
 
   {% if acts %}
   <section class="sec">
-    <div class="mono">Weekly totals, last 13 weeks</div>
+    <div class="mono">One bar per week, last 13 weeks</div>
     <h3>Activity</h3>
     <div class="acts">
       {% for a in acts %}
-      <div class="act"><div class="mono">{{ a.name }}</div><div class="big">{{ a.last }}</div><div class="unit">last 7 days</div>{{ a.svg }}</div>
+      <div class="act">
+        <div class="mono">{{ a.name }}</div><div class="big">{{ a.total }}</div><div class="unit">in the week to {{ a.end }}</div>
+        {{ a.svg }}
+        <div class="axis"><span>{{ a.start }}</span><span>13 weeks</span><span>{{ a.end }}</span></div>
+      </div>
       {% endfor %}
     </div>
   </section>

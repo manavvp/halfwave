@@ -120,8 +120,10 @@ a { color: inherit; }
 .list-head h2, .proj h1, .faq h2, .sec h3, .err h1 { font-family: var(--f-display); font-weight: var(--display-weight); letter-spacing: var(--display-track); margin: 0; }
 .list-head h2 { font-size: clamp(28px, 3vw, 38px); line-height: 1.1; }
 .held { font-size: 15px; color: var(--ink-2); display: grid; gap: 4px; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 14px 0; border-block: 1px solid var(--line); margin-top: 18px; }
-.ctl { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+/* Filters and sorts: one option group per line, labels in one column (Manav, 2026-12-01). */
+.controls { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-block: 1px solid var(--line); margin-top: 18px; }
+.ctl { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; gap: 10px; }
+.list-head .back { justify-self: start; margin-bottom: 6px; }
 .ctl .opts { display: flex; flex-wrap: wrap; gap: 4px 0; }
 .ctl .opts a, .ctl .opts button { font: 12px/1.5 var(--f-mono); letter-spacing: .04em; color: var(--ink-3); padding: 2px 0;
   text-decoration: none; background: none; border: 0; cursor: pointer; }
@@ -194,7 +196,7 @@ a { color: inherit; }
 .sec { margin-top: 52px; }
 .sec h3 { font-size: 28px; line-height: 1.15; }
 .sec .note { font-size: 15px; color: var(--ink-2); margin-top: 6px; max-width: 46em; }
-.chart-ctl { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 18px; padding-block: 12px; border-block: 1px solid var(--line); }
+.chart-ctl { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-block: 12px; border-block: 1px solid var(--line); }
 .chart-ctl:empty { display: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
@@ -227,6 +229,7 @@ a { color: inherit; }
 .act rect { fill: var(--bar); }
 .act rect.last { fill: var(--ink-2); }
 .act rect:hover { fill: var(--ink); }
+.act .axis { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--f-mono); font-size: 10.5px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 5px; }
 .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 56px; }
 .notes p { margin: 8px 0 0; max-width: 34em; color: var(--ink-2); }
 .notes ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); }

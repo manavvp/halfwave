@@ -127,7 +127,7 @@
       const pick = ev.target.closest("[data-pick]"), sort = ev.target.closest("[data-sort]");
       if (pick) { ev.preventDefault(); q.value = ""; showList({ type: pick.dataset.pick, sort: state.sort, q: "" }, "push"); }
       else if (sort) { ev.preventDefault(); apply({ ...state, sort: sort.dataset.sort }, "replace"); }
-      else if (ev.target.closest("#home") && body.dataset.view === "list") { ev.preventDefault(); showStart("push"); }
+      else if (ev.target.closest("#home, [data-home]") && body.dataset.view === "list") { ev.preventDefault(); showStart("push"); }
     });
     q.addEventListener("input", () => {
       const v = q.value.trim();
@@ -229,7 +229,9 @@
   function projectPage() {
     const data = JSON.parse($("#chart-data").textContent);
     const box = $("#chart"), ctl = $("#chart-ctl"), legend = $("#legend"), note = $("#chart-note");
-    const st = { proxy: data.proxies[0].key, range: 90, mode: "index" };
+    // Stars lead (Manav, 2026-12-01); forks stay one click away and still drive the readings.
+    const ATTN = [["stars", "Stars", "star"], ["fork", "Forks", "fork"]].filter(([k]) => data[k]);
+    const st = { att: ATTN[0][0], proxy: data.proxies[0].key, range: 90, mode: "index" };
     const avg7 = v => v.map((_, i) => { let s = 0, n = 0; for (let j = Math.max(0, i - 6); j <= i; j++) if (v[j] != null) { s += v[j]; n++; } return n ? s / n : null; });
     const byDate = s => { const a = avg7(s.v), m = new Map(); s.v.forEach((v, i) => m.set(addDays(s.start, i), [v, a[i]])); return m; };
     const optRow = (label, opts, cur, pick) => el("div", { class: "ctl" }, el("span", { class: "mono" }, label),
@@ -243,27 +245,32 @@
     function draw() {
       box.replaceChildren();
       const W = Math.max(300, box.clientWidth);
-      const P = data.proxies.find(p => p.key === st.proxy), aS = data[st.proxy];
-      const fM = byDate(data.fork), aM = aS ? byDate(aS) : new Map();
+      const [aKey, aName, aOne] = ATTN.find(([k]) => k === st.att);
+      const P = data.proxies.find(p => p.key === st.proxy), aS = data[st.proxy], fS = data[aKey];
+      const fM = byDate(fS), aM = aS ? byDate(aS) : new Map();
       const end = [...fM.keys(), ...aM.keys()].sort().pop();
-      const start = st.range ? addDays(end, -(st.range - 1)) : data.fork.start;
+      const start = st.range ? addDays(end, -(st.range - 1)) : [fS.start, aS ? aS.start : fS.start].sort()[0];
       const dates = []; for (let d = start; d <= end; d = addDays(d, 1)) dates.push(d);
       const fv = dates.map(d => fM.get(d)?.[1] ?? null), av = dates.map(d => aM.get(d)?.[1] ?? null);
-      const fBase = fv.find(v => v != null), aBase = av.find(v => v != null);
-      const canIndex = fBase != null && fBase >= 1 && aBase != null && aBase > 0;
+      // Both lines are indexed from the first day both have data, so they share one base.
+      const ci = dates.findIndex((_, i) => fv[i] != null && av[i] != null);
+      const fBase = ci < 0 ? null : fv[ci], aBase = ci < 0 ? null : av[ci];
+      const canIndex = ci >= 0 && fBase >= 1 && aBase > 0;
       const mode = st.mode === "split" || !canIndex ? "split" : "index";
+      if (mode === "index" && ci > 0) { dates.splice(0, ci); fv.splice(0, ci); av.splice(0, ci); }
       const H = mode === "index" ? 260 : 300, L = 46, R = 14, T = 12, B = 26, xb = H - B;
       const x = i => L + i * (W - L - R) / Math.max(1, dates.length - 1);
       const svg = el("svg:svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
-        "aria-label": `${data.name}: forks and ${P.name} ${P.unit} per day, 7-day averages` });
+        "aria-label": `${data.name}: ${aName.toLowerCase()} and ${P.name} ${P.unit} per day, 7-day averages` });
       const panels = mode === "index"
         ? [{ top: T, bot: xb, series: [[fv.map(v => v == null ? null : v / fBase * 100), ATT], [av.map(v => v == null ? null : v / aBase * 100), AD]], fmt: v => Math.round(v) }]
-        : [{ top: T, bot: xb / 2 - 8, series: [[fv, ATT]], fmt: compact, name: "Forks / day" },
+        : [{ top: T, bot: xb / 2 - 8, series: [[fv, ATT]], fmt: compact, name: `${aName} / day` },
            { top: xb / 2 + 14, bot: xb, series: [[av, AD]], fmt: compact, name: `${P.name} ${P.unit} / day` }];
       for (const pn of panels) {
         const all = pn.series.flatMap(([s]) => s.filter(v => v != null));
-        let lo = mode === "index" ? Math.min(...all, 100) : 0, hi = Math.max(...all, mode === "index" ? 100 : 1);
-        const pad = (hi - lo) * 0.08; if (mode === "index") lo -= pad; hi += pad;
+        // Net stars can go below zero, so the separate view's floor is the lower of 0 and the data.
+        let lo = Math.min(...all, mode === "index" ? 100 : 0), hi = Math.max(...all, mode === "index" ? 100 : 1);
+        const pad = (hi - lo) * 0.08; if (mode === "index" || lo < 0) lo -= pad; hi += pad;
         const ticks = niceTicks(lo, hi, mode === "index" ? 4 : 2);
         lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
         pn.y = v => pn.bot - (v - lo) / (hi - lo || 1) * (pn.bot - pn.top);
@@ -280,13 +287,13 @@
         }
       }
       dates.forEach((d, i) => {
-        if (d.endsWith("-01") || (dates.length <= 31 && day(d).getUTCDay() === 1)) svg.append(
+        if (d.endsWith("-01") || (dates.length <= 45 && day(d).getUTCDay() === 1)) svg.append(
           el("svg:line", { x1: x(i), x2: x(i), y1: xb, y2: xb + 4, stroke: "#c6c6ce" }),
           el("svg:text", { x: x(i), y: xb + 17, "text-anchor": "middle" }, fmtDate(d)));
       });
-      const missed = new Set(aS?.missing || []);
+      const missA = new Set(fS.missing || []), missB = new Set(aS?.missing || []);
       let missedShown = false;
-      dates.forEach((d, i) => { if (missed.has(d)) { missedShown = true; svg.append(el("svg:rect", { x: x(i) - 1.5, y: xb - 7, width: 3, height: 7, fill: "#9a9aa4" })); } });
+      dates.forEach((d, i) => { if (missA.has(d) || missB.has(d)) { missedShown = true; svg.append(el("svg:rect", { x: x(i) - 1.5, y: xb - 7, width: 3, height: 7, fill: "#9a9aa4" })); } });
       svg.append(el("svg:line", { x1: L, x2: W - R, y1: xb, y2: xb, stroke: "#d3d3d9" }));
 
       // hover: a crosshair that snaps to the nearest day, one tooltip for both series
@@ -302,8 +309,9 @@
         cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("opacity", .35);
         for (const d of dots) { const v = d.s[i]; d.node.setAttribute("opacity", v == null ? 0 : 1); if (v != null) { d.node.setAttribute("cx", x(i)); d.node.setAttribute("cy", d.pn.y(v)); } }
         tip.replaceChildren(el("div", { class: "t-date" }, fmtDateY(dates[i]) + " · 7-day avg"),
-          row(ATT, "Forks / day", fM.get(dates[i])?.[1]), row(AD, `${P.name} / day`, aM.get(dates[i])?.[1]),
-          missed.has(dates[i]) ? el("div", { class: "t-date", style: "margin:6px 0 0" }, `${P.name} poll missed`) : null);
+          row(ATT, `${aName} / day`, fM.get(dates[i])?.[1]), row(AD, `${P.name} / day`, aM.get(dates[i])?.[1]),
+          ...[[missA, aOne], [missB, P.name]].filter(([s]) => s.has(dates[i]))
+            .map(([, n]) => el("div", { class: "t-date", style: "margin:6px 0 0" }, `No ${n} data this day`)));
         tip.hidden = false;
         const tw = tip.offsetWidth, px = x(i);
         tip.style.left = Math.min(W - tw, Math.max(0, px + (px > W * 0.6 ? -tw - 14 : 14))) + "px";
@@ -320,16 +328,19 @@
       box.append(svg, tip);
 
       legend.replaceChildren(
-        el("span", {}, el("i", { class: "key-line att" }), "Forks per day · attention"),
+        el("span", {}, el("i", { class: "key-line att" }), `${aName} per day · attention`),
         el("span", {}, el("i", { class: "key-line ad" }), `${P.name} ${P.unit} per day · adoption`),
         ...(missedShown ? [el("span", {}, el("i", { class: "miss" }), "Missed poll")] : []));
-      note.textContent = mode === "index"
-        ? "Both lines are 7-day averages, indexed so the first day shown is 100. A line at 150 is half again its starting level."
+      const how = mode === "index"
+        ? "Both lines are 7-day averages, indexed to 100 on the first day both have data. A line at 150 is half again its starting level."
         : canIndex ? "Both lines are 7-day averages, each on its own scale."
-          : "Under one fork a day is too few to index, so each line keeps its own scale. Both are 7-day averages.";
+          : ci < 0 ? "The two lines don't overlap in this range, so each keeps its own scale."
+            : `Under one ${aOne} a day is too few to index, so each line keeps its own scale. Both are 7-day averages.`;
+      note.textContent = how + (aKey === "stars" ? ` Star history starts on ${fmtDateY(fS.start)}; the readings above use forks.` : "");
     }
     function paint() {
       ctl.replaceChildren(...[
+        ATTN.length > 1 ? optRow("Attention", ATTN.map(([k, n]) => [k, n]), st.att, v => { st.att = v; paint(); }) : null,
         data.proxies.length > 1 ? optRow("Adoption", data.proxies.map(p => [p.key, p.name]), st.proxy, v => { st.proxy = v; paint(); }) : null,
         optRow("Range", [[30, "30d"], [90, "90d"], [0, "All"]], st.range, v => { st.range = v; paint(); }),
         optRow("View", [["index", "Indexed"], ["split", "Separate"]], st.mode, v => { st.mode = v; paint(); }),

@@ -52,15 +52,18 @@ def sparkline(vals: Sequence[float | None], color: str, days: int = 90, width: i
 
 def bars(totals: Sequence[int], titles: Sequence[str], width: int = 200,
          height: int = 54) -> Markup:
-    """One column per week, the latest one darker. Each column's title names its total."""
+    """One column per week, the latest one darker. Each column's title names its total.
+
+    Columns fill 70% of their slot, so the gaps read as week boundaries, not daily ticks.
+    """
     top = max(max(totals, default=0), 1)
     bw = width / max(len(totals), 1)
     cols = []
     for i, (v, title) in enumerate(zip(totals, titles, strict=True)):
         h = max(1.0, v / top * (height - 2))
         last = ' class="last"' if i == len(totals) - 1 else ""
-        cols.append(f'<rect{last} x="{i * bw + 1:.1f}" y="{height - h:.1f}" '
-                    f'width="{bw - 2:.1f}" height="{h:.1f}" rx="1.5">'
+        cols.append(f'<rect{last} x="{i * bw + bw * 0.15:.1f}" y="{height - h:.1f}" '
+                    f'width="{bw * 0.7:.1f}" height="{h:.1f}" rx="1.5">'
                     f"<title>{escape(title)}</title></rect>")
     return Markup(f'<svg class="bars" viewBox="0 0 {width} {height}" height="{height}" '
                   f'preserveAspectRatio="none" aria-hidden="true">{"".join(cols)}</svg>')

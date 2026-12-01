@@ -65,8 +65,9 @@ HELD_DAYS = 3
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 FAQ = (
     ("What counts as attention?",
-     "New forks per day, from GitHub. Stars are shown too, as the daily change in each repo's "
-     "star count; that history starts on 30 Oct 2026."),
+     "Stars and forks, both from GitHub. Stars are the daily change in each repo's star "
+     "count, recorded since 30 Oct 2026. Forks are counted one by one and go back to "
+     "August, so readings compare forks with adoption for now."),
     ("What counts as adoption?",
      "Daily PyPI downloads, excluding mirrors, and the daily change in Docker Hub pulls. Some "
      "packages are client SDKs, so every project page says what its numbers measure."),

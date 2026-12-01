@@ -204,9 +204,12 @@ def project(request: Request, entity_id: str, collection: EntitiesCollection) ->
         last_day = block["series"][-1][0]
         ends = [view.day_text(_minus_days(last_day, 7 * (len(totals) - 1 - i)))
                 for i in range(len(totals))]
-        acts.append({"name": name, "last": f"{totals[-1]:,}",
-                     "svg": bars(totals, [f"Week to {e}: {t:,}" for e, t in zip(ends, totals,
-                                                                                strict=True)])})
+        acts.append({
+            "name": name, "total": f"{totals[-1]:,}", "end": ends[-1],
+            "start": view.day_text(_minus_days(last_day, 7 * len(totals) - 1)),
+            "svg": bars(totals, [f"Week to {e}: {t:,}" for e, t in zip(ends, totals,
+                                                                       strict=True)]),
+        })
     quality = []
     rc = doc.get("reconciliation")
     if rc:
@@ -228,6 +231,7 @@ def project(request: Request, entity_id: str, collection: EntitiesCollection) ->
         "name": doc["name"],
         "proxies": [{"key": key, "name": name, "unit": unit} for key, _, name, unit in ps],
         "fork": view.series_json(view.signal(doc, "fork")),
+        "stars": view.series_json(stars),
         **{key: view.series_json(view.signal(doc, sig)) for key, sig, _, _ in ps},
     }
     return _page(request, "project.html", {

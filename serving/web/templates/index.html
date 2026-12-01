@@ -25,6 +25,7 @@
 
 <main class="wrap" id="list"{% if view == 'start' %} hidden{% endif %}>
   <div class="list-head">
+    <a class="back" href="/" data-home>← Home</a>
     <div class="mono" id="count">{{ shown }} {{ 'project' if shown == 1 else 'projects' }}</div>
     <h2 id="title">{{ title }}</h2>
     {% for key, lines in held.items() %}
