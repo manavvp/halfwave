@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import os
 from pathlib import Path
 from typing import Any
 
@@ -49,10 +50,12 @@ def _asset_version() -> str:
 
 
 REPO_URL = "https://github.com/manavvp/halfwave"
+# The public address, for link previews (og:url, og:image), which need absolute URLs.
+SITE_URL = os.environ.get("SITE_URL", "https://www.thehalfwave.com").rstrip("/")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.filters["day"] = view.day_text
 templates.env.globals.update(
-    asset_v=_asset_version(), faq=view.FAQ, repo_url=REPO_URL,
+    asset_v=_asset_version(), faq=view.FAQ, repo_url=REPO_URL, site_url=SITE_URL,
     suggest_url=f"{REPO_URL}/issues/new?template=suggest-project.yml",
 )
 router = APIRouter(include_in_schema=False)

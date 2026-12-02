@@ -27,6 +27,7 @@
   const fmtDateY = s => fmtDate(s) + " " + day(s).getUTCFullYear();
   function compact(n) {
     if (n == null || Number.isNaN(n)) return "–";
+    if (n === 0) return "0";
     const a = Math.abs(n), sign = n < 0 ? "−" : "";
     if (a >= 1e6) return sign + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M";
     if (a >= 1e4) return sign + Math.round(a / 1e3) + "K";
@@ -286,11 +287,16 @@
           if (li != null) svg.append(el("svg:circle", { cx: x(li), cy: pn.y(s[li]), r: 4, fill: c, stroke: "#fff", "stroke-width": 2 }));
         }
       }
-      dates.forEach((d, i) => {
-        if (d.endsWith("-01") || (dates.length <= 45 && day(d).getUTCDay() === 1)) svg.append(
-          el("svg:line", { x1: x(i), x2: x(i), y1: xb, y2: xb + 4, stroke: "#c6c6ce" }),
-          el("svg:text", { x: x(i), y: xb + 17, "text-anchor": "middle" }, fmtDate(d)));
-      });
+      // Month starts first, then Mondays on short ranges, skipping any label within 48px of another.
+      const placed = [];
+      const tick = i => {
+        if (placed.some(p => Math.abs(p - x(i)) < 48)) return;
+        placed.push(x(i));
+        svg.append(el("svg:line", { x1: x(i), x2: x(i), y1: xb, y2: xb + 4, stroke: "#c6c6ce" }),
+          el("svg:text", { x: x(i), y: xb + 17, "text-anchor": "middle" }, fmtDate(dates[i])));
+      };
+      dates.forEach((d, i) => { if (d.endsWith("-01")) tick(i); });
+      if (dates.length <= 45) dates.forEach((d, i) => { if (day(d).getUTCDay() === 1) tick(i); });
       const missA = new Set(fS.missing || []), missB = new Set(aS?.missing || []);
       let missedShown = false;
       dates.forEach((d, i) => { if (missA.has(d) || missB.has(d)) { missedShown = true; svg.append(el("svg:rect", { x: x(i) - 1.5, y: xb - 7, width: 3, height: 7, fill: "#9a9aa4" })); } });

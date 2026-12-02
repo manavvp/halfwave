@@ -115,7 +115,7 @@ def row_html(html, eid):
 # ---------- view ----------
 
 @pytest.mark.parametrize("n,expected", [
-    (None, "–"), (0.57, "0.6"), (48.29, "48.3"), (-2.5, "−2.5"), (156.4, "156"),
+    (None, "–"), (0, "0"), (0.57, "0.6"), (48.29, "48.3"), (-2.5, "−2.5"), (156.4, "156"),
     (2562.9, "2.6K"), (16382.3, "16K"), (101070.6, "101K"), (3786827.6, "3.79M"),
     (12_000_000, "12M"),
 ])
@@ -218,6 +218,8 @@ def test_start_page_lists_every_project_behind_the_hero(client):
     assert html.count('class="tile"') == 4
     assert "4 tracked so far" in html
     assert "Data through 28 Nov 2026" in html
+    assert 'property="og:image" content="https://www.thehalfwave.com/static/card.png"' in html
+    assert '<meta name="twitter:card" content="summary_large_image">' in html
     assert all(" hidden" not in row_html(html, d["_id"]) for d in DOCS)
 
 

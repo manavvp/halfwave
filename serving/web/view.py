@@ -107,6 +107,8 @@ def compact(n: float | None) -> str:
     """101070 -> '101K', 3786827 -> '3.79M', 48.29 -> '48.3', -2.5 -> '−2.5'."""
     if n is None:
         return "–"
+    if n == 0:
+        return "0"
     a, sign = abs(n), "−" if n < 0 else ""
     if a >= 1e6:
         body = f"{a / 1e6:.{1 if a >= 1e7 else 2}f}".rstrip("0").rstrip(".") + "M"
