@@ -858,3 +858,27 @@ Amends SPEC's "no frontend beyond the API".*
 - **Interview angle:** "The site is the API's own app rendering HTML, cached at the edge for an
   hour and served stale for a week if the database is down. One deployment, $0, and a traffic
   spike never reaches the database."
+
+## D033: A duplicate `event_id` in silver warns; it doesn't fail gold
+*2026-12-17. Decided by Manav. Amends D003's "gold `unique` tests act as a backstop".*
+
+- **Context:** Gold failed on Dec 16 and 17 because `unique_stg_events_event_id` found one id
+  twice: `github:release:615869301:445949675`, LocalAI's rolling `dev-master` release. LocalAI
+  re-publishes that one release, so GitHub gave the same release id a new `publishedAt` (Nov 15,
+  then Dec 15). Silver's dedup remembers ids only within its 12 h watermark, so a copy a month
+  later passes as new. Because the sync runs only after gold succeeds, the site stayed on Dec 14
+  data for two days. It's 1 duplicate in 2,759 release rows.
+- **Decision:** the `unique` test on `stg_events.event_id` runs with `severity: warn`. The
+  duplicate stays in silver and counts as a second release on Dec 15. `not_null` and every
+  mart's key tests still fail the build.
+- **Alternatives:**
+  - **Put `published_at` in the release id** and full-refresh silver. It's exact, but it
+    changes an id used across the pipeline to fix a count that's off by one.
+  - **Delete the row from silver by hand.** The next re-publish breaks the job again.
+- **Trade-off:** a real duplication bug in silver now shows up as a warning in the job log,
+  not a red run. The mart keys, `evidence_matches_signal` and fork reconciliation still catch
+  duplicates that would change a signal. Release counts already carry CI noise (D024), and
+  rolling releases add a little more.
+- **Interview angle:** "A check should fail the pipeline only when the error is bigger than the
+  noise it protects against. An off-by-one release count isn't, so that check warns, and the
+  site stays fresh."

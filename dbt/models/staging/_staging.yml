@@ -5,7 +5,13 @@ models:
     description: Silver events, 1:1, with bronze_ref flattened and an event_date.
     columns:
       - name: event_id
-        data_tests: [unique, not_null]
+        data_tests:
+          # Warn: a source can re-publish an object under the same id outside silver's
+          # watermark (LocalAI's rolling dev-master release, D033). Off by one in a count.
+          - unique:
+              config:
+                severity: warn
+          - not_null
       - name: entity_id
         data_tests:
           - not_null

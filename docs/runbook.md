@@ -109,6 +109,13 @@ Run by Manav on Databricks Free Edition, 2026-10-01/02. Spike notebook export pe
   carry the `?v=` hash; fonts and the favicon don't, so replace one under a new file name.
   Fonts use `font-display: block` and are preloaded on every page: text waits up to ~3 s for
   its face instead of flashing a fallback (fixed 2026-12-01 after a visible swap).
+- **Gold failed on Dec 16 and 17 (fixed 2026-12-17).** `unique_stg_events_event_id` found one
+  id twice: LocalAI's rolling `dev-master` release, published again on Dec 15 under the release
+  id first seen on Nov 15. The copies are a month apart, beyond silver's 12 h dedup memory. The
+  test now warns instead of failing (D033), so a re-published object no longer stops the sync.
+  Recovery that day: `dbt build --target prod` locally, then a one-off run of the
+  `sync_mongo` notebook. The job only picks up dbt changes once they are pulled into the
+  Databricks Git folder.
 
 ## Drills
 
